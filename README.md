@@ -1,6 +1,6 @@
 # Makezaa FreeHand Windows Helper
 
-An independent Makezaa Lab helper for installing Microsoft's open-source FreeHand inside Ubuntu on WSL2. It is not a native FreeHand port, a Microsoft installer, or a way to bypass Windows confirmation. **Source preview only: no signed public binary is available.** Windows acceptance testing is pending.
+An independent Makezaa Lab helper for installing Microsoft's open-source FreeHand inside Ubuntu on WSL2. It is not a native FreeHand port, a Microsoft installer, or a way to bypass Windows confirmation. **[Windows x64 preview release](https://github.com/XDR-SAM/makezaa-freehand-windows-helper/releases/tag/v0.1.0-preview.1) is unsigned.** Windows CI verified launch, cancellation, and repeat installs on provisioned Ubuntu WSL2; a fresh Windows device’s approval/reboot path and provider sign-in were not part of that test.
 
 ## What it does
 
@@ -20,7 +20,7 @@ Use Go 1.27.4 or compatible. Run `go test ./...` first. On Windows, run `go buil
 
 ## Code signing policy
 
-Unsigned local builds and CI artifacts are for review only, not public installer distribution. No signing endorsement is claimed. We intend to apply to SignPath Foundation after a documented preview release in the executable format and Windows acceptance testing. If accepted, publicly distributed builds will be tied to the repository's source and CI and approved by a project maintainer before signing. The download page will disclose the verified signing identity, version and SHA-256.
+Unsigned local builds and CI artifacts are for review only. The linked public QA preview is explicitly labeled unsigned and is offered separately from any future signed build. SignPath has not signed, endorsed, or approved this project. We intend to apply to SignPath Foundation using this documented preview and test evidence. If accepted, publicly distributed builds will be tied to the repository's source and CI and approved by a project maintainer before signing. The download page will disclose the verified signing identity, version and SHA-256.
 
 ## Privacy
 
