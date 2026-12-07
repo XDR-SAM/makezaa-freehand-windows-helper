@@ -47,3 +47,49 @@ jobs:
             throw "Cancellation smoke test failed: $result"
           }
           Write-Output $result
+  windows-wsl-acceptance:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Prepare a disposable Ubuntu WSL2 instance
+        shell: pwsh
+        run: |
+          $distro = 'Ubuntu-MakezaaCI'
+          $archive = Join-Path $env:RUNNER_TEMP 'ubuntu-24.04.5-wsl-amd64.wsl'
+          & curl.exe --fail --location --retry 2 --output $archive 'https://releases.ubuntu.com/24.04/ubuntu-24.04.5-wsl-amd64.wsl'
+          if ($LASTEXITCODE -ne 0) { throw 'Ubuntu download failed' }
+          $expected = 'bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e'
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Ubuntu image digest mismatch' }
+          $installDir = Join-Path $env:RUNNER_TEMP $distro
+          & wsl.exe --import $distro $installDir $archive --version 2
+          if ($LASTEXITCODE -ne 0) { throw 'Could not start WSL2 on the GitHub Windows runner' }
+          & wsl.exe -d $distro -u root --exec /usr/sbin/useradd -m -s /bin/bash fhci
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the disposable Linux user' }
+          & wsl.exe -d $distro -u root --exec /usr/bin/apt-get update
+          if ($LASTEXITCODE -ne 0) { throw 'Ubuntu package index update failed' }
+          & wsl.exe -d $distro -u root --exec /usr/bin/apt-get install -y python3 python3-venv
+          if ($LASTEXITCODE -ne 0) { throw 'Python prerequisite installation failed' }
+          "[user]\ndefault=fhci" -replace '\\n', [Environment]::NewLine | & wsl.exe -d $distro -u root --exec /usr/bin/tee /etc/wsl.conf
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the disposable default user' }
+          & wsl.exe --terminate $distro
+          if ($LASTEXITCODE -ne 0) { throw 'Could not restart the disposable WSL instance' }
+          $listed = (& wsl.exe --list --quiet | Out-String).Replace([string][char]0,'').Trim() -split '\r?\n'
+          if (@($listed).Count -ne 1 -or $listed[0].Trim() -ne $distro) { throw 'Unexpected WSL distro inventory; no helper will run' }
+          $uid = (& wsl.exe -d $distro --exec /usr/bin/id -u | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $uid -notmatch '^[1-9][0-9]*$') { throw 'No normal Linux user available' }
+      - name: Install FreeHand twice through the actual Windows helper
+        shell: pwsh
+        run: |
+          go build -trimpath -buildvcs=false -o Makezaa-FreeHand-Setup-x64.exe .
+          foreach ($attempt in 1,2) {
+            $result = @('y','') | & .\Makezaa-FreeHand-Setup-x64.exe | Out-String
+            if ($LASTEXITCODE -ne 0 -or $result -notmatch 'freehand 0\.1\.3' -or $result -notmatch 'FreeHand is installed in Ubuntu-MakezaaCI') {
+              throw "Windows/WSL install attempt $attempt failed: $result"
+            }
+            Write-Output $result
+          }
